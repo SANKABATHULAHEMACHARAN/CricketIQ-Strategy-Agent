@@ -1,144 +1,168 @@
-# CricketIQ — AI Cricket Strategy & Match Analyst Agent
+# CricketIQ — AI Cricket Strategy Agent
 
-CricketIQ is an AI-powered cricket strategy and match analytics web platform built for **T20, ODI, and Test cricket**. Instead of acting as a generic chatbot or static dashboard, CricketIQ pairs the **official Google Gemini SDK (`google-genai`)** with a **real function-calling tool loop**, deterministic cricket calculation modules, SQLite persistence, and an interactive Chart.js analytics dashboard.
+CricketIQ is a cricket analytics and strategy web application for **T20, ODI, and Test cricket**. It combines validated cricket calculations, player and team statistics, scenario simulation, match analysis, and an AI-assisted chat interface in one dashboard.
 
-> **Sample Data Notice:** Preloaded match scenarios and player statistics are realistic **SAMPLE DATA** provided strictly for hackathon demonstration and testing. They are **not** live match scores or real-time feeds. Manual match and player entry works at all times.
+> **Demo-data notice:** The bundled player records and preloaded match scenarios are sample data for demonstration. They are not live scores or a real-time cricket feed. Do not present them as live match information.
 
----
+## Dashboard
 
-## Key Features
+![CricketIQ dashboard](docs/screenshots/dashboard.png)
 
-- **Match Situation Analyzer (T20, ODI, Test)** — Computes current run rate (CRR), required run rate (RRR), runs remaining, balls remaining, wickets remaining, match phase, linear projections, and advantage estimates with strict overs/balls/wickets validation.
-- **Genuine AI Cricket Strategy Agent (`agent.py`)** — Uses `google-genai` multi-turn function calling to select and execute real Python tools, inspects JSON outputs, logs an expandable **Agent Tool Execution Trace** (arguments, output, duration in ms), and synthesizes grounded tactical advice.
-- **Safe Fallback Orchestration** — When `GEMINI_API_KEY` is missing or the API is unavailable, CricketIQ transparently switches to local deterministic tool-agent fallback mode so every core calculation and tool trace still works without crashing.
-- **Player Performance Analyzer** — Full batting & bowling stats in SQLite (`runs`, `balls`, `average`, `strike rate`, `4s/6s`, `overs`, `wickets`, `economy`, `bowling average`) with custom player entry and multi-player comparison charts.
-- **Match Scenario Simulator** — Compares Conservative, Baseline, Accelerated, All-Out Attack, and Required-Rate Parity scoring paths with Chart.js trajectories. Format-specific legal-ball limits are validated (T20: 120, ODI: 300, Test: 2,700 reference balls). Wicket-loss figures are explicitly heuristic; the app does not claim unsupported win probabilities.
-- **Team Comparison** — Head-to-head team aggregation across supplied player records for T20, ODI, or Test cricket.
-- **Ask CricketIQ Chat** — Conversational AI agent with optional active-match context attachment, persistent SQLite chat history, and inspectable tool-execution traces.
-- **Analysis History** — SQLite storage for match analyses, player/team comparisons, and scenario simulations.
+## What CricketIQ can do
 
----
+- **Match Analyzer:** Review a match situation using score, wickets, overs, target, current run rate (CRR), and required run rate (RRR).
+- **Player Analyzer:** Inspect and compare batting and bowling statistics stored in the local database.
+- **Scenario Simulator:** Compare conservative, baseline, accelerated, and attacking scoring-rate projections. These are mathematical projections, not guaranteed outcomes.
+- **Team Comparison:** Aggregate the supplied player records for two teams and compare batting and bowling categories.
+- **Ask CricketIQ:** Ask cricket questions through the agent interface. When configured, Gemini can select available cricket tools; otherwise, the local deterministic fallback handles supported requests.
+- **Analysis History:** Review analyses saved in the SQLite database.
 
-## Architecture
+## Technology stack
+
+- Python and Flask
+- Google Gemini SDK (`google-genai`) for optional AI reasoning and tool calling
+- SQLite for local persistence
+- HTML, CSS, and JavaScript
+- Chart.js for data visualizations
+- Pytest for automated tests
+
+## How the system works
 
 ```text
-CricketIQ/
-├── app.py                  # Flask app factory & REST API routes
-├── agent.py                # Google Gemini (google-genai) tool-calling agent + fallback
-├── cricket_tools.py        # Pure, validated cricket analysis & calculation tools
-├── database.py             # SQLite persistence layer
-├── sample_data.py          # Clearly labeled sample T20/ODI/Test dataset
-├── templates/
-│   └── index.html          # Dark-navy sports analytics dashboard UI
-├── static/
-│   ├── css/styles.css      # Responsive dark navy + emerald design system
-│   └── js/app.js           # Chart.js visualizations, forms & agent trace UI
-├── tests/
-│   └── test_cricketiq.py   # Pytest suite (tools, formats, API, mocked Gemini loop)
-├── requirements.txt
-├── .env.example
-├── .gitignore
-└── README.md
+User
+ |
+ v
+Flask web application
+ |
+ +--------------------+----------------------+
+ |                    |                      |
+ v                    v                      v
+Dashboard/API     Ask CricketIQ         SQLite database
+ |                    |
+ v                    v
+Cricket tools      Agent orchestration
+ |                    |
+ v                    +------ Gemini API (optional)
+Validated results          |
+ |                         v
+ +--------------------> Tool execution
+                           |
+                           v
+                    Grounded response
 ```
 
-### Callable Agent Tools (`cricket_tools.py` & `agent.py`)
+The cricket calculation functions are deterministic: the same valid inputs produce the same calculated result. Gemini is an optional reasoning layer; it should not be treated as the source of truth for arithmetic. When Gemini is not configured or unavailable, supported requests can use the local fallback.
 
-1. `calculate_run_rate()`
-2. `calculate_required_run_rate()`
-3. `calculate_batting_strike_rate()`
-4. `calculate_bowling_economy()`
-5. `analyze_match_situation()`
-6. `compare_players()`
-7. `simulate_match_scenarios()`
-8. `list_saved_players()` (database lookup helper for Ask CricketIQ)
+## Run locally
 
----
-
-## Setup Instructions
-
-### 1. Create a virtual environment & install dependencies
+### 1. Get the code
 
 ```bash
-cd CricketIQ
-python3 -m venv .venv
-source .venv/bin/activate      # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+git clone https://github.com/SANKABATHULAHEMACHARAN/CricketIQ-Strategy-Agent.git
+cd CricketIQ-Strategy-Agent
 ```
 
-### 2. Configure environment variables
+### 2. Create and activate a virtual environment
 
-Copy `.env.example` to `.env` and add your Gemini API key (optional for local calculation fallback, required for live Gemini narrative reasoning):
+**Windows PowerShell**
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+py -m pip install -r requirements.txt
+```
+
+On macOS or Linux, use `python -m pip` if `py` is unavailable.
+
+### 4. Configure environment variables
+
+Copy `.env.example` to `.env` and add your own Gemini API key if you want Gemini-powered reasoning.
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS / Linux**
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env`:
+Edit `.env` locally:
 
 ```env
-GEMINI_API_KEY=your_real_gemini_api_key
+GEMINI_API_KEY=your_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
+FLASK_ENV=development
+FLASK_DEBUG=0
 PORT=5000
+CRICKETIQ_DB_PATH=data/cricketiq.db
+SECRET_KEY=replace_with_a_long_random_secret
 ```
 
-> **Security:** Never commit `.env` or place API keys in frontend JavaScript. `.gitignore` already excludes `.env` and local SQLite `.db` files.
+The Gemini key is optional for the local deterministic fallback, but required for Gemini API calls. Never commit `.env`, paste API keys into source code, or expose them in screenshots.
 
-### 3. Run the application
+### 5. Start the application
 
 ```bash
-python app.py
+py app.py
 ```
 
-Open `http://localhost:5000` in your browser.
+Open `http://127.0.0.1:5000` in your browser.
 
----
-
-## Running Tests
-
-Run the full automated test suite with pytest:
+## Run tests
 
 ```bash
-pytest -v
+py -m pytest -v
 ```
 
-Tests verify:
-- All cricket formulas and decimal overs validation (`.0`–`.5` only)
-- T20 (20 ov), ODI (50 ov), and Test (4 innings / custom remaining overs) logic
-- Boundary, wicket, over-limit, and negative input validation
-- Flask REST API routes & SQLite persistence lifecycle
-- Fallback tool execution and mocked `google-genai` multi-turn function-calling loop
+Run tests before a hackathon demo and fix failures rather than relying only on a successful server startup.
 
----
+## Example questions for the demo
 
-## Deployment Instructions
+1. `A bowler gives 31 runs in 3.4 overs. Calculate economy.`
+2. `We need 54 runs from 30 balls. Calculate the required run rate.`
+3. `Compare Virat Kohli and Suryakumar Yadav.`
+4. `Analyze this match situation and explain the pressure factors.`
 
-### Production WSGI (Gunicorn)
+For cricket overs notation, `3.4 overs` means 3 overs and 4 balls, not 3.4 decimal overs.
 
-```bash
-gunicorn -w 2 -b 0.0.0.0:8000 "app:create_app()"
-```
+## Current limitations
 
-Set these environment variables in your host (Render, Railway, Cloud Run, Fly.io, etc.):
-- `GEMINI_API_KEY` — Your Gemini API key stored in host secrets
-- `GEMINI_MODEL` — e.g. `gemini-2.5-flash`
-- `SECRET_KEY` — Strong random string
-- `CRICKETIQ_DB_PATH` — Path to a persistent volume for SQLite (e.g. `/data/cricketiq.db`)
-- `FLASK_DEBUG=0`
+- Preloaded match and player records are sample/demo data, not live cricket data.
+- Team and player comparisons are only as reliable as the records stored in the database.
+- Scenario projections are simplified run-rate models. They are not match-result guarantees.
+- AI responses depend on API availability and configuration. The local fallback supports a defined set of deterministic tools, not unrestricted conversational reasoning.
 
-### Google Cloud Run (Optional)
+## Security
 
-```bash
-gcloud run deploy cricketiq \
-  --source . \
-  --region asia-south1 \
-  --set-env-vars "GEMINI_MODEL=gemini-2.5-flash,FLASK_DEBUG=0" \
-  --set-secrets "GEMINI_API_KEY=GEMINI_API_KEY:latest" \
-  --allow-unauthenticated
-```
+- Keep `.env` out of Git.
+- Store API keys as environment variables or deployment secrets.
+- Do not commit personal credentials, local secrets, or private datasets.
 
----
+## Hackathon demo checklist
 
-## Disclaimer
+- [ ] Install dependencies in a clean environment.
+- [ ] Run the automated test suite.
+- [ ] Verify each dashboard module with valid and invalid inputs.
+- [ ] Confirm the app clearly labels sample data.
+- [ ] Test Gemini mode and local fallback mode separately.
+- [ ] Confirm no API key appears in the repository or screenshots.
 
-- Sample match scenarios and preloaded player statistics are **demonstration data only** and do not represent live match scores.
-- Scenario run totals are mathematical projections. Wicket-loss figures are **heuristic risk estimates**, not measured outcomes. CricketIQ does not calculate or claim a win probability from this simulator.
+## License
+
+See [LICENSE](LICENSE).
