@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CricketIQ — AI Cricket Strategy &amp; Match Analyst Agent</title>
+  <meta name="description" content="AI-powered cricket strategy and match analytics platform for T20, ODI, and Test cricket with Gemini tool calling, player comparisons, and scenario simulation." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23091224'/%3E%3Ccircle cx='16' cy='16' r='10' stroke='%2310b981' stroke-width='2.4' fill='none'/%3E%3Cpath d='M11 9.5C13.8 13.5 13.8 18.5 11 22.5M21 9.5C18.2 13.5 18.2 18.5 21 22.5' stroke='%2334d399' stroke-width='1.8' stroke-dasharray='2 2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="32" height="32" rx="8" fill="#10b981" fill-opacity="0.14"/>
+            <circle cx="16" cy="16" r="9.5" stroke="#10b981" stroke-width="2"/>
+            <path d="M11 9.5C13.8 13.5 13.8 18.5 11 22.5" stroke="#34d399" stroke-width="1.6" stroke-dasharray="2 2"/>
+            <path d="M21 9.5C18.2 13.5 18.2 18.5 21 22.5" stroke="#34d399" stroke-width="1.6" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">Cricket<span class="accent">IQ</span></span>
+          <span class="brand-sub">Strategy Agent</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-view="dashboard" id="nav-dashboard">
+          <span class="nav-icon">◈</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="analyzer" id="nav-analyzer">
+          <span class="nav-icon">◎</span> Match Analyzer
+        </button>
+        <button class="nav-item" data-view="players" id="nav-players">
+          <span class="nav-icon">▲</span> Player Analyzer
+        </button>
+        <button class="nav-item" data-view="simulator" id="nav-simulator">
+          <span class="nav-icon">◇</span> Scenario Simulator
+        </button>
+        <button class="nav-item" data-view="teams" id="nav-teams">
+          <span class="nav-icon">⊞</span> Team Comparison
+        </button>
+        <button class="nav-item" data-view="ask" id="nav-ask">
+          <span class="nav-icon">✦</span> Ask CricketIQ
+        </button>
+        <button class="nav-item" data-view="history" id="nav-history">
+          <span class="nav-icon">☰</span> Analysis History
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-status" id="sidebar-engine-status">
+          <span class="status-dot" id="engine-dot"></span>
+          <div class="engine-meta">
+            <span class="engine-label" id="engine-mode-label">Checking engine…</span>
+            <span class="engine-model" id="engine-model-label">gemini-genai</span>
+          </div>
+        </div>
+        <div class="sidebar-note">
+          Preloaded stats &amp; presets are clearly labeled <strong>SAMPLE DATA</strong> — never live scores.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle navigation menu">☰</button>
+        <div>
+          <h1 id="page-title">Analytics Dashboard</h1>
+          <p class="page-subtitle" id="page-subtitle">T20, ODI &amp; Test tactical intelligence powered by verified cricket calculation tools</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="data-badge" title="Sample presets are for demo; manual entry is always available">SAMPLE DEMO DATA</span>
+          <button class="btn btn-primary btn-sm" id="quick-analyze-btn">+ New Analysis</button>
+        </div>
+      </header>
+
+      <div id="global-toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+      <main class="content">
+        <!-- ═══════════════ VIEW 1: DASHBOARD ═══════════════ -->
+        <section class="view active" id="view-dashboard">
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <span class="kpi-label">Saved Analyses</span>
+              <span class="kpi-value mono" id="kpi-analyses">0</span>
+              <span class="kpi-foot">Match situations evaluated</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Player Profiles</span>
+              <span class="kpi-value mono" id="kpi-players">0</span>
+              <span class="kpi-foot">T20, ODI &amp; Test SQLite store</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Simulations Run</span>
+              <span class="kpi-value mono" id="kpi-simulations">0</span>
+              <span class="kpi-foot">Multi-rate chase estimates</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Saved Comparisons</span>
+              <span class="kpi-value mono" id="kpi-comparisons">0</span>
+              <span class="kpi-foot">Player &amp; team head-to-heads</span>
+            </article>
+          </div>
+
+          <!-- Latest Match Summary + Quick Presets -->
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-header">
+                <h2>Latest Match Situation</h2>
+                <span class="tag" id="dash-latest-format">Ready</span>
+              </div>
+              <div id="dash-latest-summary" class="empty-state">
+                <p>No match analysis saved yet. Load a sample scenario or enter match figures in <strong>Match Analyzer</strong>.</p>
+                <div class="preset-row" id="dash-quick-presets"></div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>AI Strategy Snapshot</h2>
+                <span class="tag tag-subtle" id="dash-agent-badge">Agent Engine</span>
+              </div>
+              <div id="dash-latest-recommendation" class="markdown-body muted-text">
+                Run a match analysis to see tool-grounded batting plans, bowling cues, and executable agent trace logs here.
+              </div>
+            </article>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-header">
+                <h2>Run Rate Comparison (CRR vs RRR vs Par)</h2>
+                <span class="tag tag-subtle">Relative index · 0–100</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="dash-runrate-chart"></canvas>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Top Sample T20 Batters — Runs vs Strike Rate</h2>
+                <span class="tag tag-subtle">SAMPLE DATA</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="dash-players-chart"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <!-- Recent History Table -->
+          <article class="card">
+            <div class="card-header">
+              <h2>Previous Analysis History</h2>
+              <button class="btn btn-ghost btn-sm" data-goto="history">View all →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Format</th>
+                    <th>Matchup</th>
+                    <th>Score</th>
+                    <th>Overs</th>
+                    <th>CRR</th>
+                    <th>RRR</th>
+                    <th>Agent Mode</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-history-body">
+                  <tr><td colspan="8" class="table-empty">No analyses recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════ VIEW 2: MATCH ANALYZER ═══════════════ -->
+        <section class="view" id="view-analyzer">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Load Clearly Labelled Sample Match Scenarios</h2>
+                <p class="card-desc">One-click demo inputs for T20, ODI, and Test cricket (not live scores). You can also enter any custom match manually below.</p>
+              </div>
+            </div>
+            <div class="sample-cards" id="sample-scenario-list"></div>
+          </article>
+
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <h2>Match Situation Input</h2>
+                <span class="tag tag-subtle">Validated</span>
+              </div>
+              <form id="match-form" class="form-grid" novalidate>
+                <div class="field">
+                  <label for="m-format">Match Format</label>
+                  <select id="m-format" name="match_format">
+                    <option value="T20">T20 (20 overs)</option>
+                    <option value="ODI">ODI (50 overs)</option>
+                    <option value="Test">Test (4 innings / 90 ov/day)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="m-innings">Innings Number</label>
+                  <select id="m-innings" name="innings_number">
+                    <option value="1">1st Innings</option>
+                    <option value="2" selected>2nd Innings</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="m-batting">Batting Team</label>
+                  <input id="m-batting" name="batting_team" type="text" placeholder="e.g., India" value="India" required />
+                </div>
+                <div class="field">
+                  <label for="m-bowling">Bowling Team</label>
+                  <input id="m-bowling" name="bowling_team" type="text" placeholder="e.g., South Africa" value="South Africa" required />
+                </div>
+                <div class="field">
+                  <label for="m-score">Current Score (Runs)</label>
+                  <input id="m-score" name="current_score" type="number" min="0" step="1" value="138" required />
+                </div>
+                <div class="field">
+                  <label for="m-wickets">Wickets Lost (0–10)</label>
+                  <input id="m-wickets" name="wickets_lost" type="number" min="0" max="10" step="1" value="4" required />
+                </div>
+                <div class="field">
+                  <label for="m-overs">Overs Completed</label>
+                  <input id="m-overs" name="overs_completed" type="number" min="0" max="450" step="1" value="15" required />
+                </div>
+                <div class="field">
+                  <label for="m-balls">Balls in Current Over (0–5)</label>
+                  <input id="m-balls" name="balls_completed" type="number" min="0" max="5" step="1" value="2" required />
+                </div>
+                <div class="field">
+                  <label for="m-target">Target Score <span class="opt">(optional for 1st inns)</span></label>
+                  <input id="m-target" name="target_score" type="number" min="1" step="1" value="182" placeholder="Leave blank if batting 1st" />
+                </div>
+                <div class="field" id="test-overs-rem-field" hidden>
+                  <label for="m-overs-rem">Test Overs Remaining <span class="opt">(optional)</span></label>
+                  <input id="m-overs-rem" name="overs_remaining_override" type="number" min="0" max="450" step="0.1" placeholder="e.g. 34.0" />
+                </div>
+                <div class="form-error" id="match-form-error" hidden></div>
+                <div class="form-actions full-span">
+                  <button type="submit" class="btn btn-primary" id="analyze-submit-btn">
+                    Run AI Strategy Agent
+                  </button>
+                  <button type="button" class="btn btn-ghost" id="send-to-simulator-btn">
+                    Send to Simulator →
+                  </button>
+                </div>
+              </form>
+            </article>
+
+            <div class="analyzer-output">
+              <article class="card" id="match-metrics-card">
+                <div class="card-header">
+                  <h2>Calculated Match Metrics</h2>
+                  <span class="tag" id="res-phase-badge">Awaiting Input</span>
+                </div>
+                <div class="metric-tiles">
+                  <div class="metric-tile">
+                    <span>Current Run Rate</span>
+                    <strong class="mono" id="res-crr">—</strong>
+                  </div>
+                  <div class="metric-tile">
+                    <span>Required Run Rate</span>
+                    <strong class="mono" id="res-rrr">—</strong>
+                  </div>
+                  <div class="metric-tile">
+                    <span>Runs Remaining</span>
+                    <strong class="mono" id="res-runs-rem">—</strong>
+                  </div>
+                  <div class="metric-tile">
+                    <span>Balls Remaining</span>
+                    <strong class="mono" id="res-balls-rem">—</strong>
+                  </div>
+                  <div class="metric-tile">
+                    <span>Wickets Remaining</span>
+                    <strong class="mono" id="res-wkts-rem">—</strong>
+                  </div>
+                  <div class="metric-tile">
+                    <span>Pressure Level</span>
+                    <strong id="res-pressure">—</strong>
+                  </div>
+                </div>
+                <div class="momentum-bar-wrap" id="res-momentum-wrap" hidden>
+                  <div class="momentum-labels">
+                    <span id="res-adv-label">Advantage</span>
+                    <span class="mono" id="res-mom-val">50/100</span>
+                  </div>
+                  <div class="momentum-track">
+                    <div class="momentum-fill" id="res-momentum-fill" style="width: 50%"></div>
+                  </div>
+                  <p class="status-line" id="res-match-status"></p>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <h2>AI Cricket Strategy Agent Output</h2>
+                  <span class="tag tag-subtle" id="res-agent-mode-badge">—</span>
+                </div>
+                <div id="res-ai-strategy" class="markdown-body muted-text">
+                  Submit a match situation to execute tools (`analyze_match_situation`, `simulate_match_scenarios`) and generate grounded tactical advice.
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <h2>Agent Tool Execution Trace</h2>
+                  <span class="tag tag-subtle" id="res-trace-count">0 calls</span>
+                </div>
+                <div id="res-tool-trace" class="trace-list">
+                  <p class="muted-text">Every tool invoked by the agent is logged here with real input arguments, JSON outputs, and execution time (ms).</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════ VIEW 3: PLAYER ANALYZER ═══════════════ -->
+        <section class="view" id="view-players">
+          <div class="grid-players-top">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Add Player Statistics</h2>
+                  <p class="card-desc">Saved directly to SQLite. Custom records are tagged separately from sample data.</p>
+                </div>
+              </div>
+              <form id="player-form" class="form-grid" novalidate>
+                <div class="field">
+                  <label for="p-name">Player Name</label>
+                  <input id="p-name" type="text" placeholder="e.g., Jasprit Bumrah" required />
+                </div>
+                <div class="field">
+                  <label for="p-team">Team</label>
+                  <input id="p-team" type="text" placeholder="e.g., India" required />
+                </div>
+                <div class="field">
+                  <label for="p-role">Role</label>
+                  <select id="p-role">
+                    <option>Batter</option>
+                    <option>Bowler</option>
+                    <option>All-rounder</option>
+                    <option>Wicketkeeper</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="p-format">Format</label>
+                  <select id="p-format">
+                    <option value="T20">T20</option>
+                    <option value="ODI">ODI</option>
+                    <option value="Test">Test</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="p-runs">Runs Scored</label>
+                  <input id="p-runs" type="number" min="0" value="0" />
+                </div>
+                <div class="field">
+                  <label for="p-balls">Balls Faced</label>
+                  <input id="p-balls" type="number" min="0" value="0" />
+                </div>
+                <div class="field">
+                  <label for="p-dismissals">Dismissals</label>
+                  <input id="p-dismissals" type="number" min="0" value="1" />
+                </div>
+                <div class="field">
+                  <label for="p-fours">Fours (4s)</label>
+                  <input id="p-fours" type="number" min="0" value="0" />
+                </div>
+                <div class="field">
+                  <label for="p-sixes">Sixes (6s)</label>
+                  <input id="p-sixes" type="number" min="0" value="0" />
+                </div>
+                <div class="field">
+                  <label for="p-bovers">Overs Bowled (e.g. 4.2)</label>
+                  <input id="p-bovers" type="text" value="0" placeholder="e.g. 4.2" />
+                </div>
+                <div class="field">
+                  <label for="p-rcon">Runs Conceded</label>
+                  <input id="p-rcon" type="number" min="0" value="0" />
+                </div>
+                <div class="field">
+                  <label for="p-wkts">Wickets</label>
+                  <input id="p-wkts" type="number" min="0" value="0" />
+                </div>
+                <div class="form-error full-span" id="player-form-error" hidden></div>
+                <div class="form-actions full-span">
+                  <button type="submit" class="btn btn-primary" id="add-player-btn">Save Player to SQLite</button>
+                </div>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Compare Selected Players</h2>
+                <select id="compare-focus" class="inline-select" aria-label="Comparison focus">
+                  <option value="overall">Overall Focus</option>
+                  <option value="batting">Batting Focus</option>
+                  <option value="bowling">Bowling Focus</option>
+                </select>
+              </div>
+              <p class="card-desc">Check 2 to 4 players in the table below, then click Compare. Uses actual stored statistics only.</p>
+              <div class="compare-actions">
+                <span class="mono" id="selected-count">0 selected</span>
+                <button class="btn btn-primary btn-sm" id="compare-players-btn" disabled>Compare Players</button>
+              </div>
+              <div id="player-compare-insights" class="insight-box muted-text">
+                Select at least 2 players to view head-to-head batting strike rate, average, boundary volume, bowling economy, and wickets.
+              </div>
+              <div class="chart-wrap chart-sm">
+                <canvas id="player-compare-chart"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Player Statistics Library</h2>
+              <div class="filter-row">
+                <select id="player-filter-format" class="inline-select" aria-label="Filter by format">
+                  <option value="">All Formats</option>
+                  <option value="T20">T20</option>
+                  <option value="ODI">ODI</option>
+                  <option value="TEST">Test</option>
+                </select>
+                <input id="player-filter-team" class="inline-input" type="text" placeholder="Filter team…" aria-label="Filter by team" />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Pick</th>
+                    <th>Player</th>
+                    <th>Team</th>
+                    <th>Fmt</th>
+                    <th>Source</th>
+                    <th>Runs</th>
+                    <th>Balls</th>
+                    <th>Avg</th>
+                    <th>SR</th>
+                    <th>4s/6s</th>
+                    <th>Overs</th>
+                    <th>Wkts</th>
+                    <th>Econ</th>
+                    <th>Bowl Avg</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="players-table-body">
+                  <tr><td colspan="15" class="table-empty">Loading players…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════ VIEW 4: SCENARIO SIMULATOR ═══════════════ -->
+        <section class="view" id="view-simulator">
+          <div class="estimate-banner">
+            <strong>ESTIMATE DISCLAIMER:</strong> Scenario simulations are mathematical run-rate projections and heuristic risk estimates — <strong>not guaranteed match predictions</strong>.
+          </div>
+
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <h2>Simulation Controls</h2>
+                <span class="tag tag-subtle">Interactive</span>
+              </div>
+              <form id="sim-form" class="form-grid" novalidate>
+                <div class="field full-span">
+                  <label for="s-label">Scenario Label <span class="opt">(optional)</span></label>
+                  <input id="s-label" type="text" placeholder="e.g., T20 Death Overs — 44 off 28" />
+                </div>
+                <div class="field">
+                  <label for="s-format">Format</label>
+                  <select id="s-format">
+                    <option value="T20">T20</option>
+                    <option value="ODI">ODI</option>
+                    <option value="Test">Test</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="s-runs">Runs Required</label>
+                  <input id="s-runs" type="number" min="1" max="1000" value="44" required />
+                </div>
+                <div class="field">
+                  <label for="s-balls">Balls Remaining</label>
+                  <input id="s-balls" type="number" min="1" max="120" value="28" required />
+                  <small class="muted-text" id="s-balls-hint">Maximum 120 legal balls for T20.</small>
+                </div>
+                <div class="field">
+                  <label for="s-wickets">Wickets Remaining (1–10)</label>
+                  <input id="s-wickets" type="number" min="1" max="10" value="6" required />
+                </div>
+                <div class="field full-span">
+                  <label for="s-rate">Projected Baseline Scoring Rate: <strong class="mono accent" id="s-rate-display">9.0 RPO</strong></label>
+                  <input id="s-rate" type="range" min="1" max="18" step="0.1" value="9.0" class="range-slider" />
+                </div>
+                <div class="form-error full-span" id="sim-form-error" hidden></div>
+                <div class="form-actions full-span">
+                  <button type="submit" class="btn btn-primary" id="run-sim-btn">Simulate &amp; Save Scenarios</button>
+                </div>
+              </form>
+            </article>
+
+            <div class="analyzer-output">
+              <article class="card">
+                <div class="card-header">
+                  <h2>Projected Chase Trajectories (Estimate)</h2>
+                  <span class="tag" id="sim-rrr-badge">RRR: —</span>
+                </div>
+                <div class="chart-wrap">
+                  <canvas id="sim-trajectory-chart"></canvas>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Scenario Outcome Comparison</h2>
+              <span class="tag tag-subtle">ESTIMATE</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Scenario</th>
+                    <th>Run Rate</th>
+                    <th>Projected</th>
+                    <th>Margin</th>
+                    <th>Overs Needed</th>
+                    <th>Heuristic Wicket Risk</th>
+                    <th>Verdict</th>
+                  </tr>
+                </thead>
+                <tbody id="sim-results-body">
+                  <tr><td colspan="7" class="table-empty">Run a simulation to compare scenarios.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════ VIEW 5: TEAM COMPARISON ═══════════════ -->
+        <section class="view" id="view-teams">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Head-to-Head Team Comparison</h2>
+                <p class="card-desc">Compares two teams strictly by aggregating their supplied player records in SQLite for the chosen format.</p>
+              </div>
+              <span class="tag tag-subtle">SAMPLE + CUSTOM</span>
+            </div>
+            <form id="team-compare-form" class="team-selector-bar">
+              <div class="field">
+                <label for="tc-format">Format</label>
+                <select id="tc-format">
+                  <option value="T20">T20</option>
+                  <option value="ODI">ODI</option>
+                  <option value="Test">Test</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tc-team-a">Team A</label>
+                <select id="tc-team-a"></select>
+              </div>
+              <div class="vs-pill">VS</div>
+              <div class="field">
+                <label for="tc-team-b">Team B</label>
+                <select id="tc-team-b"></select>
+              </div>
+              <button type="submit" class="btn btn-primary" id="compare-teams-btn">Compare Teams</button>
+            </form>
+            <div class="form-error" id="team-form-error" hidden></div>
+          </article>
+
+          <div id="team-results-area" hidden>
+            <div class="kpi-grid kpi-3">
+              <article class="kpi-card">
+                <span class="kpi-label" id="tc-a-name">Team A</span>
+                <span class="kpi-value mono" id="tc-a-score">—</span>
+                <span class="kpi-foot" id="tc-a-top">Top batter / bowler</span>
+              </article>
+              <article class="kpi-card kpi-highlight">
+                <span class="kpi-label">Statistical Edge</span>
+                <span class="kpi-value" id="tc-edge">—</span>
+                <span class="kpi-foot" id="tc-split">Category split</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label" id="tc-b-name">Team B</span>
+                <span class="kpi-value mono" id="tc-b-score">—</span>
+                <span class="kpi-foot" id="tc-b-top">Top batter / bowler</span>
+              </article>
+            </div>
+
+            <div class="grid-2">
+              <article class="card">
+                <div class="card-header">
+                  <h2>Aggregated Metrics Chart</h2>
+                  <span class="tag tag-subtle">Relative index · 0–100</span>
+                </div>
+                <div class="chart-wrap">
+                  <canvas id="team-compare-chart"></canvas>
+                </div>
+              </article>
+              <article class="card">
+                <div class="card-header">
+                  <h2>Category Breakdown</h2>
+                  <span class="tag tag-subtle">Supplied Stats</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Metric</th>
+                        <th id="tc-th-a">Team A</th>
+                        <th id="tc-th-b">Team B</th>
+                        <th>Edge</th>
+                      </tr>
+                    </thead>
+                    <tbody id="team-breakdown-body"></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════ VIEW 6: ASK CRICKETIQ ═══════════════ -->
+        <section class="view" id="view-ask">
+          <div class="chat-shell card">
+            <div class="card-header">
+              <div>
+                <h2>Ask CricketIQ — AI Agent Chat</h2>
+                <p class="card-desc">Every question runs through real tool orchestration. Expand the trace card under any answer to inspect executed tools.</p>
+              </div>
+              <div class="chat-header-actions">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="attach-context-toggle" checked />
+                  Attach active match context
+                </label>
+                <button class="btn btn-ghost btn-sm" id="clear-chat-btn">Clear Chat</button>
+              </div>
+            </div>
+
+            <div class="prompt-chips">
+              <button class="chip" data-prompt="We need 54 runs off 30 balls — what is the required run rate and scenario estimate?">Need 54 off 30 balls</button>
+              <button class="chip" data-prompt="Calculate the batting strike rate for 78 runs off 46 balls.">SR: 78 off 46 balls</button>
+              <button class="chip" data-prompt="What is the bowling economy for 31 runs in 3.4 overs?">Economy: 31 in 3.4 ov</button>
+              <button class="chip" data-prompt="Compare Virat Kohli and Suryakumar Yadav using saved stats.">Compare Kohli vs SKY</button>
+              <button class="chip" data-prompt="Which players are currently saved in the CricketIQ database?">List saved players</button>
+            </div>
+
+            <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+
+            <form id="chat-form" class="chat-input-bar">
+              <input id="chat-input" type="text" placeholder="Ask about run rates, strike rates, bowling economy, player comparisons, or match tactics…" autocomplete="off" required />
+              <button type="submit" class="btn btn-primary" id="chat-send-btn">Send</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ═══════════════ VIEW 7: HISTORY ═══════════════ -->
+        <section class="view" id="view-history">
+          <div class="tab-bar">
+            <button class="tab-btn active" data-htab="analyses">Match Analyses</button>
+            <button class="tab-btn" data-htab="comparisons">Saved Comparisons</button>
+            <button class="tab-btn" data-htab="simulations">Saved Simulations</button>
+          </div>
+
+          <article class="card htab-panel active" id="htab-analyses">
+            <div class="card-header"><h2>Saved Match Analyses</h2></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Format</th>
+                    <th>Matchup</th>
+                    <th>Score</th>
+                    <th>Overs</th>
+                    <th>CRR / RRR</th>
+                    <th>Mode</th>
+                    <th>Saved At</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="hist-analyses-body"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card htab-panel" id="htab-comparisons" hidden>
+            <div class="card-header"><h2>Saved Player &amp; Team Comparisons</h2></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Title</th>
+                    <th>Format</th>
+                    <th>Saved At</th>
+                  </tr>
+                </thead>
+                <tbody id="hist-comparisons-body"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card htab-panel" id="htab-simulations" hidden>
+            <div class="card-header"><h2>Saved Scenario Simulations (Estimates)</h2></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Label</th>
+                    <th>Format</th>
+                    <th>Target / Balls</th>
+                    <th>Wkts Rem</th>
+                    <th>Base Rate</th>
+                    <th>Saved At</th>
+                  </tr>
+                </thead>
+                <tbody id="hist-simulations-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
